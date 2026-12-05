@@ -1,0 +1,16 @@
+{
+  "name": "task-manager-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.13.0" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --env-file-if-exists=.env --watch src/server.js",
+    "seed": "node --env-file-if-exists=.env database/seed.js",
+    "test": "node --test tests/tasks.test.js"
+  },
+  "dependencies": {
+    "express": "^5.2.1"
+  }
+}
