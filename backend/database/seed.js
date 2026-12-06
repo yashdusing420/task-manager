@@ -17,7 +17,7 @@ const SAMPLE_TASKS = [
   ['Read React documentation', 'Focus on hooks and effects.', 'Completed', 'Medium', -7],
   ['Back up laptop files', 'Copy documents and photos to the external drive.', 'Pending', 'Medium', 8],
   ['Write unit tests', 'Cover validation and error cases.', 'In Progress', 'High', 3],
-  ['Clean up workspace', '', 'Pending', 'Low', 5],
+  ['Clean up workspace', 'Organize and clean the workspace.', 'Pending', 'Low', 5],
 ];
 
 function dateFromToday(days) {

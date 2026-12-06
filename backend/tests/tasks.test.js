@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, test } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
 import { seedDatabase } from '../database/seed.js';
 import { createApp } from '../src/app.js';
 import { createDatabase } from '../src/config/database.js';
@@ -63,12 +64,16 @@ describe('create', () => {
   });
 
   test('applies defaults and trims text', async () => {
-    const result = await call('POST', '', { title: '  Trim me  ', dueDate: '2027-02-01' });
+    const result = await call('POST', '', {
+      title: '  Trim me  ',
+      description: '  Description text  ',
+      dueDate: '2027-02-01',
+    });
     assert.equal(result.status, 201);
     assert.equal(result.body.data.title, 'Trim me');
+    assert.equal(result.body.data.description, 'Description text');
     assert.equal(result.body.data.status, 'Pending');
     assert.equal(result.body.data.priority, 'Medium');
-    assert.equal(result.body.data.description, '');
   });
 });
 
@@ -117,6 +122,19 @@ describe('update and delete', () => {
     assert.ok(result.body.error.details.priority);
   });
 
+  test('requires description on update', async () => {
+    const task = await create();
+    const result = await call('PUT', `/${task.id}`, {
+      title: 'Changed',
+      description: '   ',
+      status: 'Pending',
+      priority: 'Low',
+      dueDate: '2027-01-01',
+    });
+    assert.equal(result.status, 400);
+    assert.ok(result.body.error.details.description);
+  });
+
   test('deletes a task', async () => {
     const task = await create();
     assert.equal((await call('DELETE', `/${task.id}`)).status, 200);
@@ -129,6 +147,8 @@ describe('invalid input and missing tasks', () => {
     ['missing title', { title: undefined }, 'title'],
     ['blank title', { title: '   ' }, 'title'],
     ['long title', { title: 'x'.repeat(101) }, 'title'],
+    ['missing description', { description: undefined }, 'description'],
+    ['blank description', { description: '   ' }, 'description'],
     ['non-text description', { description: 42 }, 'description'],
     ['long description', { description: 'x'.repeat(1001) }, 'description'],
     ['unknown status', { status: 'Done' }, 'status'],
@@ -275,6 +295,43 @@ describe('pagination', () => {
 });
 
 describe('database', () => {
+  test('backfills empty descriptions and preserves legacy tasks', () => {
+    const directory = mkdtempSync(path.join(tmpdir(), 'tasks-migration-'));
+    const file = path.join(directory, 'tasks.db');
+    try {
+      const legacy = new DatabaseSync(file);
+      legacy.exec(`
+        CREATE TABLE tasks (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          title TEXT NOT NULL,
+          description TEXT,
+          status TEXT NOT NULL,
+          priority TEXT NOT NULL,
+          due_date TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      legacy.prepare(`
+        INSERT INTO tasks (title, description, status, priority, due_date, created_at, updated_at)
+        VALUES (?, ?, 'Pending', 'Low', '2027-01-15', 'now', 'now')
+      `).run('Legacy task', '   ');
+      legacy.close();
+
+      const migrated = createDatabase(file);
+      const task = migrated.prepare("SELECT title, description FROM tasks WHERE title = 'Legacy task'").get();
+      assert.equal(task.title, 'Legacy task');
+      assert.equal(task.description, 'No description');
+      assert.throws(() => migrated.prepare(`
+        INSERT INTO tasks (title, description, status, priority, due_date, created_at, updated_at)
+        VALUES ('Blank', '   ', 'Pending', 'Low', '2027-01-15', 'now', 'now')
+      `).run());
+      migrated.close();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   test('seeding twice does not create duplicates', () => {
     const first = seedDatabase(db);
     assert.ok(first > 10);
@@ -283,8 +340,8 @@ describe('database', () => {
   });
 
   test('constraints reject invalid rows', () => {
-    const insert = db.prepare(`INSERT INTO tasks (title, status, priority, due_date, created_at, updated_at)
-      VALUES (?, ?, ?, ?, 'now', 'now')`);
+    const insert = db.prepare(`INSERT INTO tasks (title, description, status, priority, due_date, created_at, updated_at)
+      VALUES (?, 'Valid description', ?, ?, ?, 'now', 'now')`);
     assert.throws(() => insert.run(' ', 'Pending', 'Low', '2027-01-01'));
     assert.throws(() => insert.run('a', 'Done', 'Low', '2027-01-01'));
     assert.throws(() => insert.run('a', 'Pending', 'Urgent', '2027-01-01'));

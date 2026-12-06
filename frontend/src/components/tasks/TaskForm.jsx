@@ -61,7 +61,7 @@ export default function TaskForm({ task, onSubmit, onCancel, onBusyChange }) {
       <Field label="Title *" error={errors.title}>
         <input type="text" maxLength={TITLE_MAX} data-autofocus {...bind('title')} />
       </Field>
-      <Field label="Description" error={errors.description}>
+      <Field label="Description *" error={errors.description}>
         <textarea rows="4" maxLength={DESCRIPTION_MAX} {...bind('description')} />
       </Field>
       <div className="form-row">

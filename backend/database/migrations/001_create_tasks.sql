@@ -1,7 +1,7 @@
 CREATE TABLE IF NOT EXISTS tasks (
   id          INTEGER PRIMARY KEY AUTOINCREMENT,
   title       TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 1 AND 100),
-  description TEXT CHECK (description IS NULL OR length(description) <= 1000),
+  description TEXT NOT NULL CHECK (length(trim(description)) BETWEEN 1 AND 1000),
   status      TEXT NOT NULL DEFAULT 'Pending'
               CHECK (status IN ('Pending', 'In Progress', 'Completed')),
   priority    TEXT NOT NULL DEFAULT 'Medium'

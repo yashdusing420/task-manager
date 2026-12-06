@@ -1,235 +1,323 @@
 # Task Manager
 
-A full-stack web application for managing daily tasks, built with React, Express and SQLite.
+A responsive full-stack task manager built with React, Express, and SQLite. Create and manage tasks, search and filter the list, and track status, priority, and due dates.
+
+**Repository:** [github.com/yashdusing420/task-manager](https://github.com/yashdusing420/task-manager)
 
 ## Features
 
-- Create, view, edit and delete tasks, with a confirmation dialog before deleting
-- Statuses (Pending, In Progress, Completed) and priorities (Low, Medium, High)
-- Case-insensitive title search, combined with status and priority filters
-- Sorting by title, due date, priority or creation date, ascending or descending
-- Server-side pagination (10 tasks per page)
-- Summary cards, loading, empty, success and error states
-- Validation in both the form and the API
-- Responsive layout for desktop and mobile
-- Search, filters, sorting and page are kept in the URL
+- Create, view, edit, and delete tasks, with a confirmation before deletion
+- Track task status (`Pending`, `In Progress`, or `Completed`), priority (`Low`, `Medium`, or `High`), and due date
+- Search task titles without case sensitivity; combine search with status and priority filters
+- Sort by title, due date, priority, or creation date in ascending or descending order
+- Paginate task results
+- View task summary counts and loading, empty, success, and error states
+- Use a responsive interface on desktop and mobile
+- Keep list search, filters, sorting, and page selection in the URL
+- Validate task data in the form and again in the API
 
-## Technology stack
+## Tech stack
 
-| Layer | Technology |
+| Area | Technology |
 |---|---|
-| Frontend | React, Vite, JavaScript, HTML5, CSS3 |
-| Backend | Node.js, Express |
-| Database | SQLite through Node's built-in `node:sqlite` module |
-| Tests | Node's built-in `node:test` runner |
-| Tools | npm, Git, Docker, VS Code, Postman |
+| Frontend | React 19, JavaScript, Vite 8, HTML, CSS |
+| Backend | Node.js, Express 5 |
+| Database | SQLite using Node.js's built-in `node:sqlite` module |
+| Tests | Node.js built-in `node:test` runner |
+| Containers | Docker and Docker Compose |
 
-## Architecture
+During development, Vite runs on port `5173` and proxies `/api` requests to the backend on port `3000`. When a frontend production build exists, Express serves both the API and frontend.
 
-```text
-React:    pages -> components / hooks -> services/taskApi.js
-                              | JSON over HTTP (/api/tasks)
-Express:  routes -> validators -> controller -> service -> SQLite
-                              errors -> middleware/errorHandler.js
-```
-
-In development, Vite (port 5173) forwards `/api` requests to Express (port 3000). In production, Express serves both the API and the built frontend.
-
-## Folder structure
+## Project structure
 
 ```text
 task-manager/
 ├── backend/
-│   ├── src/            config, controllers, services, routes, validators, middleware
-│   ├── database/       migrations/ and seed.js
-│   ├── tests/          API and database tests
-│   └── .env.example
+│   ├── data/                 Default location for the SQLite database
+│   ├── database/
+│   │   ├── migrations/       SQL schema migrations
+│   │   └── seed.js           Sample task data
+│   ├── src/
+│   │   ├── config/           Database setup
+│   │   ├── controllers/      HTTP request handlers
+│   │   ├── middleware/       Error handling
+│   │   ├── routes/           API routes
+│   │   ├── services/         Task and database operations
+│   │   └── validators/       Request validation
+│   ├── tests/                API and database tests
+│   ├── .env.example
+│   └── package.json
 ├── frontend/
 │   ├── public/
-│   └── src/            components, pages, services, hooks, utils, styles
+│   ├── src/
+│   │   ├── components/
+│   │   ├── hooks/
+│   │   ├── pages/
+│   │   ├── services/
+│   │   ├── styles/
+│   │   └── utils/
+│   └── package.json
 ├── screenshots/
 ├── Dockerfile
-└── docker-compose.yml
+├── docker-compose.yml
+└── README.md
 ```
 
 ## Prerequisites
 
-- Node.js 24 LTS recommended (22.13 or newer is required)
-- npm
-- Docker with Docker Compose (only for the Docker setup)
+- Node.js `22.13.0` or newer and npm
+- Docker with the Docker Compose plugin, if using the Docker setup
 
 ## Installation
 
-Run from the project root:
+Clone the repository:
 
-```bash
-cd backend && npm install
-cd ../frontend && npm install
+```sh
+git clone https://github.com/yashdusing420/task-manager.git
+cd task-manager
 ```
 
-Commit the generated `package-lock.json` files so that later installs use the same versions.
+Install dependencies in each application directory:
+
+```sh
+cd backend
+npm ci
+```
+
+In another terminal opened at the project root:
+
+```sh
+cd frontend
+npm ci
+```
 
 ## Environment setup
 
-The defaults work without any configuration. To change them:
+The backend works with its defaults and does not require a `.env` file. To customize them, copy `backend/.env.example` to `backend/.env` and edit the values. The backend npm scripts load that file when it exists.
 
-```bash
-cd backend
-cp .env.example .env     # Windows PowerShell: Copy-Item .env.example .env
-```
-
-| Variable | Default | Meaning |
+| Variable | Default | Description |
 |---|---|---|
-| `PORT` | `3000` | API port. If you change it, also update the proxy in `frontend/vite.config.js`. |
-| `DB_PATH` | `data/tasks.db` | Database file, relative to `backend/` |
-| `APP_PORT` | `3000` | Docker only: port on your computer |
+| `PORT` | `3000` | Backend HTTP port |
+| `DB_PATH` | `data/tasks.db` | SQLite database file path. Relative paths are resolved from `backend/`. |
+| `APP_PORT` | `3000` | Host port published by Docker Compose; this variable is used by Compose, not by the backend. |
 
-## Database setup
+For example, in PowerShell:
 
-The schema in `backend/database/migrations/` is applied automatically when the server starts. To add sample tasks:
-
-```bash
-cd backend
-npm run seed
+```powershell
+Copy-Item backend\.env.example backend\.env
 ```
 
-Running the seed again does not duplicate samples. It only adds sample titles that are missing.
+The frontend development server proxies API requests to `http://localhost:3000`; if you change the backend port, update the proxy in `frontend/vite.config.js` as well.
 
-## Running the app
+## Running the frontend and backend
 
-Terminal 1:
+Start the backend in one terminal:
 
-```bash
+```sh
 cd backend
-npm run dev        # or: npm start
+npm run dev
 ```
 
-Terminal 2:
+Start the frontend in a second terminal:
 
-```bash
+```sh
 cd frontend
 npm run dev
 ```
 
-Open http://localhost:5173.
+Open [http://localhost:5173](http://localhost:5173).
 
-### Production build without Docker
+### Available npm scripts
 
-```bash
-cd frontend && npm run build
-cd ../backend && npm start
+| Directory | Command | Description |
+|---|---|---|
+| `backend` | `npm start` | Start the backend |
+| `backend` | `npm run dev` | Start the backend with Node.js watch mode |
+| `backend` | `npm run seed` | Add sample tasks to the configured database |
+| `backend` | `npm test` | Run the backend test suite |
+| `frontend` | `npm run dev` | Start the Vite development server |
+| `frontend` | `npm run build` | Build the frontend into `frontend/dist/` |
+| `frontend` | `npm run preview` | Preview the production frontend build |
+
+To run the production build without Docker, build the frontend and then start the backend:
+
+```sh
+cd frontend
+npm run build
+cd ../backend
+npm start
 ```
 
-Open http://localhost:3000.
+When `frontend/dist/` exists, open [http://localhost:3000](http://localhost:3000) to use the frontend served by Express.
 
 ## API documentation
 
-| Method | Endpoint | Purpose | Success |
+All API responses are JSON. Task objects have these fields: `id`, `title`, `description`, `status`, `priority`, `dueDate`, `createdAt`, and `updatedAt`.
+
+| Method | Endpoint | Purpose | Success status |
 |---|---|---|---|
-| GET | `/api/tasks` | List tasks | 200 |
-| GET | `/api/tasks/:id` | Get one task | 200 |
-| POST | `/api/tasks` | Create a task | 201 |
-| PUT | `/api/tasks/:id` | Replace a task | 200 |
-| DELETE | `/api/tasks/:id` | Delete a task | 200 |
-| GET | `/api/health` | Health check | 200 |
+| `GET` | `/api/health` | Health check | `200` |
+| `GET` | `/api/tasks` | List tasks | `200` |
+| `POST` | `/api/tasks` | Create a task | `201` |
+| `GET` | `/api/tasks/:id` | Get a task | `200` |
+| `PUT` | `/api/tasks/:id` | Replace a task | `200` |
+| `DELETE` | `/api/tasks/:id` | Delete a task | `200` |
 
-### List query parameters
+### List tasks
 
-| Parameter | Values | Default |
+`GET /api/tasks` accepts these query parameters:
+
+| Parameter | Accepted values | Default |
 |---|---|---|
-| `search` | Part of a title (max 100 characters) | none |
-| `status` | `Pending`, `In Progress`, `Completed` | all |
-| `priority` | `Low`, `Medium`, `High` | all |
+| `search` | Title substring, up to 100 characters | Empty |
+| `status` | `Pending`, `In Progress`, `Completed` | All statuses |
+| `priority` | `Low`, `Medium`, `High` | All priorities |
 | `sortBy` | `title`, `dueDate`, `priority`, `createdAt` | `createdAt` |
 | `order` | `asc`, `desc` | `desc` |
-| `page` | 1 or higher | 1 |
-| `limit` | 1 to 100 | 10 |
+| `page` | Whole number from 1 to 1,000,000 | `1` |
+| `limit` | Whole number from 1 to 100 | `10` |
 
-Example: `GET /api/tasks?search=assignment&status=Pending&sortBy=dueDate&order=asc&page=1&limit=10`
+Search is case-insensitive and applies to titles. Search, status, and priority filters can be combined. Each query parameter may be supplied only once.
 
-### Request body (POST and PUT)
+Example:
+
+```text
+GET /api/tasks?search=assignment&status=Pending&sortBy=dueDate&order=asc&page=1&limit=10
+```
+
+The response contains a `data` array, a `pagination` object (`page`, `limit`, `totalItems`, and `totalPages`), and a `summary` object (`total`, `pending`, `inProgress`, and `completed`). The summary counts all tasks, not just tasks matching the current filters.
+
+### Create and edit tasks
+
+Send `POST /api/tasks` and `PUT /api/tasks/:id` requests with a JSON object. A `PUT` replaces the task, so it requires all task fields.
 
 ```json
 {
   "title": "Submit assignment",
-  "description": "Upload the PDF",
+  "description": "Upload the completed PDF",
   "status": "Pending",
   "priority": "High",
   "dueDate": "2027-01-15"
 }
 ```
 
-| Field | Rule |
+| Field | Validation |
 |---|---|
-| `title` | Required, 1 to 100 characters |
-| `description` | Optional, up to 1000 characters |
-| `status` | Required on PUT; POST default is `Pending` |
-| `priority` | Required on PUT; POST default is `Medium` |
-| `dueDate` | Required, a real date as `YYYY-MM-DD` (past dates are allowed) |
+| `title` | Required text; trimmed length must be 1–100 characters |
+| `description` | **Required text for both create and edit.** Missing, `null`, empty, whitespace-only, and non-text values are rejected. After trimming, it must be 1–1,000 characters. |
+| `status` | One of `Pending`, `In Progress`, or `Completed`. Optional on create (defaults to `Pending`); required on edit. |
+| `priority` | One of `Low`, `Medium`, or `High`. Optional on create (defaults to `Medium`); required on edit. |
+| `dueDate` | Required real calendar date in `YYYY-MM-DD` format. |
 
-### Responses
+Text fields are trimmed before saving. Validation errors return `400` with a `success: false` response and details identifying invalid fields.
+
+### Errors
+
+- `400` — Invalid input, malformed task ID, malformed JSON, or invalid list query
+- `404` — Task or API endpoint not found
+- `413` — Request body exceeds the 100 KB limit
+- `500` — Unexpected server error
+
+Error responses have this shape:
 
 ```json
-{ "success": true, "data": [], "pagination": { "page": 1, "limit": 10, "totalItems": 0, "totalPages": 1 },
-  "summary": { "total": 0, "pending": 0, "inProgress": 0, "completed": 0 } }
+{
+  "success": false,
+  "error": {
+    "message": "Validation failed",
+    "details": {
+      "description": "description is required"
+    }
+  }
+}
 ```
 
-```json
-{ "success": false, "error": { "message": "Validation failed", "details": { "title": "title is required" } } }
+## Database setup
+
+The backend uses SQLite and creates the parent directory for the configured database path if needed. Whenever the backend or seed script opens the database, SQL files in `backend/database/migrations/` are applied in filename order.
+
+The `tasks` table contains:
+
+| Column | Description |
+|---|---|
+| `id` | Auto-incrementing integer primary key |
+| `title` | Required trimmed text, 1–100 characters |
+| `description` | Required trimmed text, 1–1,000 characters |
+| `status` | `Pending`, `In Progress`, or `Completed`; defaults to `Pending` |
+| `priority` | `Low`, `Medium`, or `High`; defaults to `Medium` |
+| `due_date` | Required real date in `YYYY-MM-DD` format |
+| `created_at`, `updated_at` | Required timestamps |
+
+To add the sample tasks, run this from `backend/`:
+
+```sh
+npm run seed
 ```
 
-Errors use `400` (invalid input or ID), `404` (missing task or endpoint), `413` (body too large) and `500` (server error). `summary` always counts all tasks, regardless of filters.
-
-In Postman, send POST and PUT bodies as **raw → JSON**.
+Seeding adds missing sample tasks by title and does not add duplicates when run again. It uses the same `DB_PATH` as the backend.
 
 ## Testing
 
-```bash
-cd backend
+Run the backend tests from `backend/`:
+
+```sh
 npm test
 ```
 
-The tests use an in-memory database (plus a temporary file for the persistence test), so your data is not touched. They cover CRUD, invalid input, missing IDs, search, filters, sorting, pagination, seeding, database constraints and persistence.
+The tests use an in-memory SQLite database and temporary files for migration and persistence checks; they do not use the configured application database. They cover API validation and task operations, search and filters, sorting, pagination, migrations, constraints, seeding, and persistence.
 
-## Docker
+## Docker setup
 
-```bash
-docker compose up -d --build                      # build and start
-docker compose exec app node database/seed.js     # add sample tasks (optional)
-docker compose logs -f app                        # view logs
-docker compose down                               # stop, keeping data
-docker compose down -v                            # stop and DELETE all data
+From the project root, build and start the application:
+
+```sh
+docker compose up --build -d
 ```
 
-Open http://localhost:3000. The database is stored in the `tasks-data` volume. To use another port, set `APP_PORT`, for example `APP_PORT=8080 docker compose up -d`.
+Open [http://localhost:3000](http://localhost:3000). Docker Compose publishes the container's port `3000` on host port `3000` by default and stores the database in the named `tasks-data` volume.
+
+Optional commands:
+
+```sh
+docker compose exec app node database/seed.js
+docker compose logs -f app
+docker compose down
+```
+
+To use a different host port, set `APP_PORT` before starting Compose. In PowerShell:
+
+```powershell
+$env:APP_PORT = "8080"
+docker compose up --build -d
+```
+
+To stop the app and remove its persistent database volume as well:
+
+```sh
+docker compose down -v
+```
+
+**Warning:** `docker compose down -v` deletes the `tasks-data` volume and its database contents.
 
 ## Screenshots
 
-### Desktop dashboard
-![Desktop dashboard](screenshots/dashboard-desktop.png)
+### Dashboard
 
-### Delete confirmation
-![Delete confirmation](screenshots/delete-confirmation.png)
+![Task Manager desktop dashboard](screenshots/dashboard-desktop.png)
 
-### Mobile
-<img src="screenshots/dashboard-mobile.png" alt="Mobile dashboard" width="300"> <img src="screenshots/task-form-mobile.png" alt="Mobile task form" width="300">
+### Task form and required-description validation
 
-## Troubleshooting
+![Create task form](screenshots/task-form-create.png)
 
-| Problem | Solution |
-|---|---|
-| `ExperimentalWarning: SQLite...` | Expected on some Node versions; `node:sqlite` is not yet marked fully stable there. |
-| `No such built-in module: node:sqlite` | Upgrade Node.js to 24 LTS. |
-| "Cannot reach the server" or proxy errors | Start the backend on port 3000. |
-| `EADDRINUSE` | Another program uses the port. Stop it or change `PORT`. |
-| `Cannot find package 'express'` | Run `npm install` inside `backend/`. |
-| Docker cannot connect to the daemon | Start Docker Desktop or the Docker service. |
+![Required description validation](screenshots/description-validation.png)
 
-## Publishing to GitHub
+### Mobile dashboard
 
-Create an empty repository on GitHub, then:
+![Task Manager mobile dashboard](screenshots/dashboard-mobile.png)
 
-```bash
-git remote add origin https://github.com/<your-username>/task-manager.git
-git push -u origin main
-```
+All screenshots in the repository:
+
+- Dashboard: [dashboard-desktop.png](screenshots/dashboard-desktop.png), [dashboard-desktop-live.png](screenshots/dashboard-desktop-live.png), [dashboard-fresh.png](screenshots/dashboard-fresh.png), [dashboard-mobile.png](screenshots/dashboard-mobile.png), [empty-state.png](screenshots/empty-state.png)
+- Task details and forms: [task-details.png](screenshots/task-details.png), [task-form-create.png](screenshots/task-form-create.png), [task-form-edit.png](screenshots/task-form-edit.png), [create-form-live.png](screenshots/create-form-live.png), [task-form-mobile.png](screenshots/task-form-mobile.png), [description-validation.png](screenshots/description-validation.png)
+- Search and filters: [title-search.png](screenshots/title-search.png), [status-filter.png](screenshots/status-filter.png), [priority-filter.png](screenshots/priority-filter.png), [combined-filters.png](screenshots/combined-filters.png)
+- Confirmations and feedback: [delete-confirmation.png](screenshots/delete-confirmation.png), [delete-confirmation-live.png](screenshots/delete-confirmation-live.png), [success-create.png](screenshots/success-create.png), [success-update.png](screenshots/success-update.png), [success-delete.png](screenshots/success-delete.png)

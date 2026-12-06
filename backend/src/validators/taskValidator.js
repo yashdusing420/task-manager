@@ -35,11 +35,18 @@ function parseTask(body, { isUpdate }) {
   if (!title) errors.title = 'title is required';
   else if (length(title) > TITLE_MAX) errors.title = `title must be at most ${TITLE_MAX} characters`;
 
-  const rawDescription = body.description ?? '';
-  const description = typeof rawDescription === 'string' ? rawDescription.trim() : '';
-  if (typeof rawDescription !== 'string') errors.description = 'description must be text';
-  else if (length(description) > DESCRIPTION_MAX) {
-    errors.description = `description must be at most ${DESCRIPTION_MAX} characters`;
+  const rawDescription = body.description;
+  let description = '';
+  if (rawDescription === undefined) {
+    errors.description = 'description is required';
+  } else if (typeof rawDescription !== 'string') {
+    errors.description = 'description must be text';
+  } else {
+    description = rawDescription.trim();
+    if (!description) errors.description = 'description is required';
+    else if (length(description) > DESCRIPTION_MAX) {
+      errors.description = `description must be at most ${DESCRIPTION_MAX} characters`;
+    }
   }
 
   // PUT replaces the whole task, so status and priority have no defaults there.
